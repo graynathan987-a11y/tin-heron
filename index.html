@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Tin Heron</title>
 <meta name="claude:search" content="Tin Heron is a side-view aerial dogfight arcade game for phones. The player steers a red seaplane with a thumb stick, fires guns and drops bombs on raider planes, airships and warships over a sunset archipelago across 20 levels with four boss fights, choosing an upgrade between levels. Flat orange and teal cartoon look. Also playable with a keyboard. Airplane shooter, plane game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
@@ -18,7 +18,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 </style></head><body>
 <style>
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#hud{position:absolute;inset:0 0 auto;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;pointer-events:none}
+#hud{position:absolute;inset:0 0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:flex;gap:12px;align-items:flex-start;pointer-events:none}
 #hud>div{flex:1}
 #score{font-size:30px;line-height:1;display:block}
 #wave{font-size:15px}
@@ -32,19 +32,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #fire{right:0;bottom:0;width:104px;height:104px;background:var(--red);font-size:25px}
 #bomb{left:0;top:18px;width:76px;height:76px;background:var(--ink);font-size:16px;line-height:1.1}
 #msg{position:absolute;top:92px;left:0;right:0;text-align:center;font-size:36px;color:var(--ink);pointer-events:none;opacity:0;transition:opacity .3s;padding:0 16px}
+@media(max-height:480px) and (orientation:landscape){   /* phone on its side: slim, see-through controls */
+ #hud{padding-top:max(8px,env(safe-area-inset-top));gap:8px}
+ #hud>div{flex:none}#hud>div:nth-child(2){width:120px;margin-right:auto;padding-top:4px}
+ #score{font-size:22px}#wave,#combo{font-size:13px}#bar{height:9px;margin-bottom:2px}
+ #hud button{background:#12333b99}
+ #pads{width:134px;height:134px;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));opacity:.72}
+ #fire{width:80px;height:80px;font-size:20px}#bomb{width:58px;height:58px;font-size:13px;top:14px}
+ #msg{top:54px;font-size:26px}
+}
 </style>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" hidden>
  <div><b id="score">0</b><span id="wave">Level 1</span></div>
  <div><div id="bar"><i id="hp"></i></div><span id="combo"></span></div>
  <button id="mute" aria-label="Sound on or off"><svg viewBox="0 0 20 20"><path d="M2 7h4l5-5v16l-5-5H2z"/><path id="waves" d="M13 6q4 4 0 8l1.500 1.500q6-5.500 0-11z"/></svg></button>
+ <button id="full" aria-label="Full screen on or off" hidden><svg viewBox="0 0 20 20"><path d="M2 2h6v3H5v3H2zM12 2h6v6h-3V5h-3zM2 12h3v3h3v3H2zM15 12h3v6h-6v-3h3z"/></svg></button>
  <button id="pause" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg></button>
 </div>
 <div id="msg" role="status"></div>
 <div id="pads" hidden><button id="bomb">Bomb<br><span id="bn">3</span></button><button id="fire">Fire</button></div>
 
 <style>
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:24px 20px max(28px,env(safe-area-inset-bottom));gap:14px;text-align:center;overflow-y:auto}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));gap:14px;text-align:center;overflow-y:auto}
 .ov>*{width:100%;max-width:400px;flex:none}
 #title h1{font-size:clamp(64px,21vw,104px);line-height:.88;color:var(--red);margin-bottom:auto;padding-top:5vh;max-width:none}
 #title p{color:var(--pale);background:#0b4552e6;border-radius:14px;padding:10px 14px}#title p:empty{display:none}
@@ -57,7 +67,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .pick span{flex:1}.pick em{font-style:normal;color:var(--red);font-size:17px}
 .alt,#cont:not([hidden])+#play{min-height:52px;border-radius:16px;background:#ffffff26;font-size:19px}#cont:not([hidden])+#play{background:#12333b;box-shadow:none}
 #big{font-size:68px;line-height:1;color:var(--sun)}
-@media(max-height:480px){#title h1{font-size:60px;padding-top:0}.dim h2{font-size:28px}.pick{min-height:56px;padding:6px 14px}.ov{gap:9px;padding-block:12px}#title p{display:none}}
+@media(max-height:480px){#title h1{font-size:60px;padding-top:0}.dim{justify-content:safe center}.dim h2{font-size:28px}#big{font-size:44px}.go{min-height:50px;font-size:21px}.alt,#cont:not([hidden])+#play{min-height:46px}.ov{gap:8px;padding-block:12px}#title p{display:none}#shop>div{max-width:780px;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.pick{min-height:96px;padding:10px 14px;font-size:18px;gap:8px}}
 </style>
 <section class="ov" id="title"><h1>Tin Heron</h1><p>Drag anywhere to steer. Hold Fire to shoot. Dive for speed, but touch the sea and you’re sunk.</p><p id="best"></p><button class="go" id="cont" hidden></button><button class="go" id="play">Take off</button></section>
 <section class="ov dim" id="shop" hidden><h2 id="sh">Level clear</h2><p>Pick one upgrade for the next level</p><div id="picks" style="display:grid;gap:12px"></div></section>
@@ -95,6 +105,12 @@ function boomS(v=.25,d=.5){
   a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);
   s.connect(f).connect(a).connect(ac.destination);s.start(t);s.stop(t+d);
 }
+const root=document.documentElement,touch=matchMedia('(pointer:coarse)').matches;
+function full(on){                                        // must come from a tap; some browsers refuse, and that is fine
+  try{const q=on?!document.fullscreenElement&&root.requestFullscreen?.({navigationUI:'hide'}):document.fullscreenElement&&document.exitFullscreen();q?.catch?.(()=>{})}catch(e){}
+}
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=()=>full(!document.fullscreenElement);
 function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){}}
 
 /* ---------- upgrades ---------- */
@@ -138,7 +154,7 @@ function show(m){
   if(m==='title'){$('cont').hidden=!saved;$('cont').textContent=saved?'Continue level '+saved.wave:'';$('play').textContent=saved?'New game':'Take off'}
   if(m==='title')$('best').textContent=best?'Best score '+best.toLocaleString():'';
 }
-function begin(){wake();reset();show('play');startWave()}
+function begin(){wake();if(touch)full(true);reset();show('play');startWave()}
 let msgT;
 function say(t){$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').style.opacity=0,1700)}
 function shop(){
@@ -192,7 +208,7 @@ addEventListener('blur',()=>{if(mode==='play')show('paused')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')show('paused')});
 $('play').onclick=$('again').onclick=begin;
 $('pause').onclick=()=>show('paused');$('resume').onclick=()=>{wake();show('play')};
-$('cont').onclick=$('retry').onclick=()=>saved&&resume(saved);
+$('cont').onclick=$('retry').onclick=()=>{if(!saved)return;if(touch)full(true);resume(saved)};
 $('quit').onclick=$('home').onclick=()=>{reset();attract();show('title')};
 function drawMute(){$('waves').style.display=mute?'none':''}
 $('mute').onclick=()=>{mute=!mute;wake();drawMute();try{localStorage.setItem('tinheron.mute',mute?1:0)}catch(e){}};drawMute();
@@ -215,7 +231,7 @@ const KIND={
   boss:{hp:0,r:105,pts:3000,v:[55,55],prize:3}};
 const BOSSHP={5:75,10:280,15:520,20:900};
 function spawn(t){
-  const k=KIND[t],side=Math.random()<.5?-1:1,x=mod(P.x+side*rnd(800,1200),W),big=t==='boss'&&wave===LAST?1.3:1;
+  const k=KIND[t],side=Math.random()<.5?-1:1,x=mod(P.x+side*rnd(Math.max(800,V/2+90),Math.max(1200,V/2+400)),W),big=t==='boss'&&wave===LAST?1.3:1;
   const hp=t==='boss'?BOSSHP[wave]||110:k.plane?k.hp+Math.floor(wave/5):Math.round(k.hp*(1+wave*.09));
   foes.push({t,k,x,y:k.ship?k.y:t==='boss'?-720:t==='barge'?rnd(-900,-350):rnd(-1000,-250),a:side>0?Math.PI:0,v:rnd(...k.v)+(t==='wasp'?Math.min(40,wave*5):0),dir:-side,r:k.r*big,hp,max:hp,cd:rnd(1,2.5),roll:-side,flee:0,turn:1,flash:0,ph:rnd(0,9),burst:0});
 }
@@ -360,7 +376,7 @@ function step(dt){
 function size(){
   const r=C.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
   vw=r.width;vh=r.height;C.width=vw*d;C.height=vh*d;
-  S=Math.min(vw/480,vh/560);S=Math.max(S,vw/1500);V=vw/S;H=vh/S;
+  S=vw>vh?vh/(vh<480?700:620):Math.min(vw/520,vh/560);S=Math.max(S,vw/1750);V=vw/S;H=vh/S;
   g.setTransform(d*S,0,0,d*S,0,0);size.k=d*S;
 }
 const ro=new ResizeObserver(size);ro.observe(C);size();
@@ -486,10 +502,10 @@ function draw(){
   g.setTransform(k,0,0,k,0,0);
   if(mode==='play'){                                     // arrows to raiders off screen
     for(const f of foes){const X=dx(cam.x,f.x),Y=f.y-cam.y;if(Math.abs(X)<V/2+10&&Math.abs(Y)<H/2+10)continue;
-      const a=Math.atan2(Y,X),q=Math.min((V/2-24)/Math.abs(Math.cos(a)||1e-6),(H/2-90)/Math.abs(Math.sin(a)||1e-6)),near=clamp(1.5-Math.hypot(X,Y)/1600,.6,1.3);
+      const a=Math.atan2(Y,X),q=Math.min((V/2-24)/Math.abs(Math.cos(a)||1e-6),(H/2-(vh<480?30:90))/Math.abs(Math.sin(a)||1e-6)),near=clamp(1.5-Math.hypot(X,Y)/1600,.6,1.3);
       g.save();g.translate(V/2+Math.cos(a)*q,H/2+Math.sin(a)*q);g.rotate(a);g.scale(near,near);g.fillStyle=f.k.plane?'#1f5a4a':'#7d1a16';g.strokeStyle='#fff3d6';g.lineWidth=2.500;g.beginPath();g.moveTo(14,0);g.lineTo(-10,-11);g.lineTo(-5,0);g.lineTo(-10,11);g.closePath();g.fill();g.stroke();g.restore()}
-    const z=1/S,sx=stick?stick.x*z:78*z,syy=stick?stick.y*z:H-84*z;
-    g.globalAlpha=stick?.5:.3;el(sx,syy,56*z,56*z,'#fff3d6');g.globalAlpha=.9;el(sx+(stick?stick.dx*z:0),syy+(stick?stick.dy*z:0),25*z,25*z,'#fff3d6');g.globalAlpha=1;
+    const z=1/S,sx=stick?stick.x*z:78*z,syy=stick?stick.y*z:H-(vh<480?62:84)*z,big=vh<480?44:56;
+    g.globalAlpha=stick?.5:.3;el(sx,syy,big*z,big*z,'#fff3d6');g.globalAlpha=.9;el(sx+(stick?stick.dx*z:0),syy+(stick?stick.dy*z:0),25*z,25*z,'#fff3d6');g.globalAlpha=1;
   }
 }
 const seen={};
