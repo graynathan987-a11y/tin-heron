@@ -357,6 +357,11 @@ for(const o of[                                          // 31 to 40
  {wasp:4,viper:3,saucer:3,flak:2,tegan:1,queenie:1},{wasp:4,viper:4,saucer:3,flak:2,bus:3,barbara:1},{wasp:4,viper:4,saucer:3,clive:1,magnus:1,flak:2},{wasp:4,viper:4,saucer:3,flak:2,morag:1,jack:1,greta:1},{viper:6,saucer:6,zoltan:1}])LEVELS.push(TYPES.map(t=>o[t]||0));
 LEVELS.forEach((l,i)=>{if(i>19&&i<40)l[2]=(l[2]||0)+(i>29?3:2)});    // more of the purple fighters from level 21
 const PLACES={41:'Robertsbridge',42:'Paddock Wood',43:'London',44:'Edinburgh',45:'Paris',46:'Rome',47:'New York',48:'Sydney',49:'Isle of Wight',50:'Belgium'};
+const NAMES=['Plane and Simple','Whatever Floats','Barge Right In','Oar Else','Smelt It, Dealt It','Winging It','Cruiser Bruiser','Hot Air Affair','Sting Operation','Iron Deficiency',
+ 'Viper Your Feet','Ship Happens','Dread and Butter','Dread Reckoning','Forge Ahead','Cruisin’ for a Bruisin’','Fangs for Coming','Naut Again','Plane Crazy','Olaf Out Loud',
+ 'Sub Standard','Maud Squad','Opposites Attack','Greta Load of This','Honk If You’re Falling','Sub Sequel','Bert Offerings','Watt’s the Attraction?','Duck and Dive','Shut Your Doreen',
+ 'Kraken Up','Light Entertainment','Hive Had Enough','Olaf the Above','Loco Motive','Tentacle Difficulties','Beak and Beacon','Train of Thwart','Bee-low the Surface','Blimp and You’ll Miss Her',
+ 'A Bridge Too Bored','Hop, Skip and Clang','Bus-ted','Pipe Down','Eiffel for It','When in Drone','Big Apple Crumble','Soap Opera House','Wight Knuckle Ride','A Waffle Lot of Trouble'];
 const onLand=()=>wave>40&&mode!=='title';
 const undersea=n=>['hilda','kevin'].some(t=>LEVELS[n-1][TYPES.indexOf(t)]);
 const BOSSN={41:'JACK',42:'TEGAN',43:'three buses at once',44:'MORAG',45:'AGNES and JACK',46:'TEGAN and QUEENIE',47:'BARBARA and the buses',48:'CLIVE and MAGNUS',49:'MORAG, JACK and GRETA',50:'ZOLTAN',31:'KEVIN',32:'BARBARA',33:'QUEENIE',34:'OLAF, MAUD and BERT',35:'CLIVE',36:'KEVIN and GRETA',37:'BARBARA and AGNES',38:'CLIVE and MAGNUS',39:'QUEENIE and HILDA',40:'NICOLA',20:'OLAF',21:'HILDA',22:'MAUD and BERT',23:'MAGNUS',24:'GRETA',25:'AGNES',26:'HILDA is back',27:'MAUD and BERT are back',28:'MAGNUS and GRETA',29:'AGNES and HILDA',30:'DOREEN'};
@@ -368,7 +373,7 @@ if(!st.up){if(got.thirty){st.up=ALLUP;st.upw=30}else if(saved){st.up=saved.up||{
 if(got.thirty)st.upw=Math.max(30,st.upw||0);
 function drawLevels(){
   $('lgrid').innerHTML=LEVELS.map((_,i)=>{const n=i+1,ok=n<=st.top,b=PLACES[n]||(BOSSN[n]||'').replace(/ (is|are) back/,'').replace(/ and /g,', ')||(n%5===0&&n<20?'Foundry':'');
-    return ok?`<button data-n="${n}" aria-label="Level ${n}${b?', boss '+b:''}"${b?' class="bs"':''}>${n}${b?`<small>${b}</small>`:''}</button>`:`<button disabled aria-label="Level ${n}, locked">${n}<small>Locked</small></button>`}).join('');
+    return ok?`<button data-n="${n}" aria-label="Level ${n}, ${NAMES[i]}${b?', '+b:''}"${b?' class="bs"':''}>${n}<small>${NAMES[i]}</small></button>`:`<button disabled aria-label="Level ${n}, locked">${n}<small>Locked</small></button>`}).join('');
 }
 const ups=u=>Object.values(u||{}).reduce((a,b)=>a+b,0);
 function oldPlane(n){                                     // the plane that first beat level n; estimated for levels beaten before this was recorded
@@ -385,7 +390,7 @@ function choosePlane(n){
   pickN=n;const o=oldPlane(n),a=ups(st.up),b=ups(o.up),t=st.bt&&st.bt[n];
   const same=JSON.stringify(Object.entries(o.up).sort())===JSON.stringify(Object.entries(st.up||{}).sort());
   if(same)return replayLevel(n);                          // nothing to choose between
-  $('pt').textContent='Level '+n+(PLACES[n]?': '+PLACES[n]:'');
+  $('pt').textContent='Level '+n+': '+NAMES[n-1];
   $('pb').textContent=t?'Best time '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'. Which plane?':'Which plane?';
   $('pnow').innerHTML=`<span>Your plane now<small>${a} upgrade${a===1?'':'s'}</small></span>`;
   $('pold').innerHTML=`<span>The plane you first beat it with<small>${o.sure?'':'About '}${b} upgrade${b===1?'':'s'}</small></span>`;
@@ -402,7 +407,7 @@ function startWave(){
   queue.sort(()=>Math.random()-.5);
   const b=queue.indexOf('boss');if(b>=0)queue.unshift(queue.splice(b,1)[0]);
   queue.sort((a,b)=>(KIND[b].big||0)-(KIND[a].big||0));
-  say(PLACES[wave]?PLACES[wave]+': '+BOSSN[wave]:BOSSN[wave]?(wave===LAST?'Final level: ':'Level '+wave+': ')+BOSSN[wave]:b>=0?'Level '+wave+': the Foundry':'Level '+wave);
+  say((PLACES[wave]||(wave===LAST?'Final level':'Level '+wave))+': '+NAMES[wave-1],2800);
 }
 function resume(d){                                       // start of a saved level, hull patched up
   wake();reset();replay=false;({wave,score,kills}=d);up={...d.up};P=newPlane();show('play');startWave();
@@ -421,7 +426,7 @@ function show(m){
 }
 function begin(){wake();if(touch)full(true);reset();replay=false;show('play');startWave()}
 let msgT;
-function say(t){$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').style.opacity=0,1700)}
+function say(t,ms=1700){$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').style.opacity=0,ms)}
 function shop(){
   cleared();
   if(replay||wave===LAST)return gameOver(true);
@@ -441,7 +446,7 @@ function gameOver(won){
   const rec=score>best;if(rec){best=score;try{localStorage.setItem('tinheron.best',best)}catch(e){}}
   $('oh').textContent=won&&replay?'Level '+wave+' clear!':won?'The skies are clear!':cause==='sea'?(wave>40?'Crash landing':'Lost at sea'):'Heron down';
   $('big').textContent=score.toLocaleString();
-  $('sum').textContent=(rec?'New best score! ':'Best '+best.toLocaleString()+'. ')+(replay?(won?'You beat':'You were replaying')+' level '+wave:won?'You beat all '+LAST+' levels':'You reached level '+wave+' of '+LAST)+' and downed '+kills+(kills===1?' raider.':' raiders.');
+  $('sum').textContent=(rec?'New best score! ':'Best '+best.toLocaleString()+'. ')+(replay?(won?'You beat':'You were replaying')+' level '+wave+', '+NAMES[wave-1]+',':won?'You beat all '+LAST+' levels':'You reached level '+wave+' of '+LAST)+' and downed '+kills+(kills===1?' raider.':' raiders.');
   if(won&&!replay){st.up={...up};st.upw=LAST;saved=null;keep()}
   bank();
   $('newa').hidden=!fresh.length;$('newa').textContent=(fresh.length>1?'New awards: ':'New award: ')+fresh.join(', ');fresh=[];toastT=Math.min(toastT,.3);
