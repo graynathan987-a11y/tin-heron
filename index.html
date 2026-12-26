@@ -75,7 +75,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #big{font-size:68px;line-height:1;color:var(--sun)}
 @media(max-height:480px){#title h1{font-size:60px;padding-top:0}.dim{justify-content:safe center}.dim h2{font-size:28px}#big{font-size:44px}.go{min-height:50px;font-size:21px}.alt,#cont:not([hidden])+#play{min-height:46px}.ov{gap:8px;padding-block:12px}#title p{display:none}#shop>div{max-width:780px;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.pick{min-height:96px;padding:10px 14px;font-size:18px;gap:8px}}
 </style>
-<section class="ov" id="title"><h1>Tin Heron</h1><p>Drag anywhere to steer. Hold Fire to shoot. Dive for speed, but touch the sea and you’re sunk.</p><p id="best"></p><button class="go" id="cont" hidden></button><button class="go" id="play">Take off</button><div class="row" id="trow"><button class="alt" id="lv1" hidden>Level select</button><button class="alt" id="aw1"></button></div></section>
+<section class="ov" id="title"><h1>Tin Heron</h1><p>Drag anywhere to steer. Hold Fire to shoot. Dive for speed, but touch the sea and you’re sunk.</p><p id="best"></p><button class="go" id="cont" hidden></button><button class="go" id="play">Take off</button><button class="alt" id="jump" hidden></button><div class="row" id="trow"><button class="alt" id="lv1" hidden>Level select</button><button class="alt" id="aw1"></button></div></section>
 <section class="ov dim" id="shop" hidden><h2 id="sh">Level clear</h2><p>Pick one upgrade for the next level</p><div id="picks" style="display:grid;gap:12px"></div></section>
 <section class="ov dim" id="paused" hidden><h2>Paused</h2><p>Keyboard: arrows or WASD steer, Space fires, B drops a bomb, P pauses.</p><button class="go" id="resume">Keep flying</button><button class="alt" id="quit">Back to title</button></section>
 <section class="ov dim" id="over" hidden><h2 id="oh">Heron down</h2><b id="big">0</b><p id="sum"></p><p id="newa" hidden></p><button class="go" id="retry">Retry level</button><div class="row"><button class="alt" id="again">New game</button><button class="alt" id="aw2">Awards</button><button class="alt" id="home">Title</button></div></section>
@@ -99,10 +99,11 @@ header h2{flex:1;font-size:30px}.ov header button{min-height:46px;padding:0 20px
 #lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:9px;max-width:780px}
 #lgrid button{min-height:74px;padding:6px 2px;border-radius:16px;background:#ffffff1c;font-size:26px;line-height:1.05}
 #lgrid small{display:block;font:800 13px/1.2 Nunito,system-ui,sans-serif;margin-top:3px}
+#jump{background:var(--red);color:#fff}#lgrid .nx{background:var(--red)}
 #lgrid button:disabled{opacity:.38;cursor:default}
 #lgrid .bs{background:var(--pale);color:var(--ink)}#lgrid .bs small{color:var(--red)}
 </style>
-<section class="ov dim" id="levels" hidden><header><h2>Level select</h2><button class="go" id="lback">Back</button></header><p>Replay any level you’ve beaten. Your saved game isn’t touched.</p><div id="lgrid"></div></section>
+<section class="ov dim" id="levels" hidden><header><h2>Level select</h2><button class="go" id="lback">Back</button></header><p>Replay any level you’ve beaten, or carry on from the next one. New upgrades come from beating new levels.</p><div id="lgrid"></div></section>
 <section class="ov dim" id="plane" hidden><h2 id="pt"></h2><p id="pb"></p><button class="pick" id="pnow"></button><button class="pick" id="pold"></button><button class="alt" id="pback">Back to levels</button></section>
 <div id="toast" role="status"></div>
 
@@ -242,6 +243,7 @@ function toastTick(dt){
     $('toast').innerHTML=medal(a)+`<div><b>${a[1]}</b>${a[3]}</div>`;$('toast').classList.add('on');toastT=3.4;snd(660,1320,.25,'triangle',.12)}
 }
 function cleared(){
+  if(!replay&&wave>=(st.top||0))st.fr=[score,kills];
   st.top=Math.max(st.top||0,wave);
   if(!L.hurt)give('clean');if(P.hp<15)give('thread');if(L.shots&&P.b>=maxB())give('hoard');if(L.shots>=20&&L.hit/L.shots>=.6)give('sharp');
   if(wave===15)give('half');if(wave===20)give('win');if(wave===30)give('thirty');if(wave===40)give('forty');if(wave===LAST)give('fifty');if(L.t<15)give('quick');if(replay==='old')give('retro');
@@ -371,11 +373,24 @@ const ALLUP={gun:4,barrel:2,engine:3,turn:3,hull:4,bomb:3,rocket:3,shield:3,rive
 st.top=Math.max(st.top||0,got.forty?40:0,got.thirty?30:0,got.win?20:0,(st.lvl||1)-1,saved?saved.wave-1:0);     // players from before this existed
 if(!st.up){if(got.thirty){st.up=ALLUP;st.upw=30}else if(saved){st.up=saved.up||{};st.upw=saved.wave}}
 if(got.thirty)st.upw=Math.max(30,st.upw||0);
+/* never lose progress: a plane always has about one upgrade per level beaten, and the furthest level is always reachable */
+const ups=u=>Object.values(u||{}).reduce((a,b)=>a+b,0);
+function fill(u,n){                                       // top a plane up to n upgrades, spread evenly, using only what is on offer by then
+  u={...u};let go=true;
+  while(ups(u)<n&&go){go=false;for(const q of UPS)if(ups(u)<n&&q.m<9&&(!q.late||n>=10+q.late*10)&&(u[q.k]||0)<q.m){u[q.k]=(u[q.k]||0)+1;go=true}}
+  return u;
+}
+st.up=fill(st.up,st.top);st.upw=Math.max(st.upw||0,st.top);
+if(saved&&ups(saved.up)<Math.min(37,saved.wave-1)-3)saved.up=fill(saved.up,saved.wave-1);
+const nextRun=()=>({wave:st.top+1,score:st.fr?st.fr[0]:best,kills:st.fr?st.fr[1]:0,hp:200,up:fill(st.up,st.top)});
+if(!saved&&st.top&&st.top<LAST)saved=nextRun();
+keep();bank();
+const ahead=()=>st.top<LAST&&st.top>0&&(!saved||saved.wave<=st.top);          // a restarted game is behind the furthest level
 function drawLevels(){
   $('lgrid').innerHTML=LEVELS.map((_,i)=>{const n=i+1,ok=n<=st.top,b=PLACES[n]||(BOSSN[n]||'').replace(/ (is|are) back/,'').replace(/ and /g,', ')||(n%5===0&&n<20?'Foundry':'');
+    if(n===st.top+1)return `<button class="nx" data-n="${n}" aria-label="Level ${n}, next">${n}<small>Next level</small></button>`;
     return ok?`<button data-n="${n}" aria-label="Level ${n}, ${NAMES[i]}${b?', '+b:''}"${b?' class="bs"':''}>${n}<small>${NAMES[i]}</small></button>`:`<button disabled aria-label="Level ${n}, locked">${n}<small>Locked</small></button>`}).join('');
 }
-const ups=u=>Object.values(u||{}).reduce((a,b)=>a+b,0);
 function oldPlane(n){                                     // the plane that first beat level n; estimated for levels beaten before this was recorded
   if(st.lu&&st.lu[n])return{up:st.lu[n],sure:true};
   const u={},have=st.up||{};let left=n-1,go=true;
@@ -397,7 +412,9 @@ function choosePlane(n){
   show('plane');
 }
 $('pnow').onclick=()=>replayLevel(pickN);$('pold').onclick=()=>replayLevel(pickN,'old');$('pback').onclick=()=>show('levels');
-$('lgrid').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.n<=st.top)choosePlane(+b.dataset.n)};
+$('lgrid').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.n<=st.top)choosePlane(+b.dataset.n);else if(b&&+b.dataset.n===st.top+1)carryOn()};
+function carryOn(){if(touch)full(true);resume(ahead()?nextRun():saved)}
+$('jump').onclick=carryOn;
 $('lv1').onclick=()=>{drawLevels();show('levels');$('levels').scrollTop=0};$('lback').onclick=()=>show('title');
 
 function startWave(){
@@ -419,7 +436,7 @@ function show(m){
   if(p&&document.activeElement)document.activeElement.blur();
   fire=false;stick=null;keys.clear();for(const b of[$('fire'),$('bomb')])b.classList.remove('on');
   if(m==='title'){$('cont').hidden=!saved;$('cont').textContent=saved?'Continue level '+saved.wave:'';$('play').textContent=saved?'New game':'Take off'}
-  if(m==='title')$('lv1').hidden=!st.top;
+  if(m==='title'){$('lv1').hidden=!st.top;$('jump').hidden=!ahead();$('jump').textContent='Jump to level '+(st.top+1)}
   if(m==='title')$('aw1').textContent='Awards '+count()+' of '+AW.length;
   if(m==='paused'){st.pause=(st.pause||0)+1;if(st.pause>=25)give('couch');bank()}
   if(m==='title')$('best').textContent=best?'Best score '+best.toLocaleString():'';
